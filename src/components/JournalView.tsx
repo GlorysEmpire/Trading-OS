@@ -28,6 +28,19 @@ import { ChartLink } from './ChartImage';
 import { ImageViewerModal, LightboxImage } from './ImageViewerModal';
 import { ImageUploadDropzone, MultiImageDropzone, ImageThumbGrid } from './ImageUploadDropzone';
 
+function JournalNote({ value, save, placeholder }: { value: string; save: (value: string) => Promise<void>; placeholder: string }) {
+  const [draft, setDraft] = useState(value);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const persist = async () => {
+    if (saving || draft === value) return;
+    setSaving(true); setError('');
+    try { await save(draft); } catch (e) { setError(e instanceof Error ? e.message : 'Could not save. Your text is still here; retry saving.'); }
+    finally { setSaving(false); }
+  };
+  return <div><textarea rows={2} value={draft} onChange={e => setDraft(e.target.value)} placeholder={placeholder} className="w-full bg-raised border border-slate-700 rounded p-2.5 text-slate-200 font-sans text-xs outline-none" /><div className="flex items-center gap-2 text-xs"><button type="button" onClick={persist} disabled={saving || draft === value} className="text-cyan-400 disabled:opacity-50">{saving ? 'Saving…' : 'Save note'}</button>{draft !== value && !saving && <span className="text-amber-400">Unsaved</span>}{error && <span role="alert" className="text-rose-400">{error}</span>}</div></div>;
+}
+
 export const JournalView: React.FC = () => {
   const { trades, assets, accounts, updateTrade, setQuickTradeModalOpen, tradingHQ, tradesLoading, tradesError, localTradeImportCount, importLocalTrades } = useTrading();
 
@@ -506,12 +519,11 @@ Provide an objective assessment:
                     <span className="font-mono text-[11px] font-bold text-amber-400 uppercase tracking-wider block">
                       2. During the trade (management & execution notes)
                     </span>
-                    <textarea
-                      rows={2}
+                    <JournalNote
+                      key={`${trade.id}-during`}
                       value={trade.notesDuring || ''}
-                      onChange={(e) => updateTrade(trade.id, { notesDuring: e.target.value })}
+                      save={(value) => updateTrade(trade.id, { notesDuring: value })}
                       placeholder="Log management thoughts during the position (e.g. held through pullback, target scaled)..."
-                      className="w-full bg-raised border border-slate-700 rounded p-2.5 text-slate-200 font-sans text-xs outline-none"
                     />
                   </div>
 
@@ -528,12 +540,11 @@ Provide an objective assessment:
                       <label className="text-[10px] font-mono text-slate-400 block mb-1">
                         Post-trade reflection & lesson:
                       </label>
-                      <textarea
-                        rows={2}
+                      <JournalNote
+                        key={`${trade.id}-reflection`}
                         value={trade.reflectionAfter || ''}
-                        onChange={(e) => updateTrade(trade.id, { reflectionAfter: e.target.value })}
+                        save={(value) => updateTrade(trade.id, { reflectionAfter: value })}
                         placeholder="What did this execution teach you about your psychology, market rhythm, or process adherence?"
-                        className="w-full bg-raised border border-slate-700 rounded p-2.5 text-slate-200 font-sans text-xs outline-none"
                       />
                     </div>
                   </div>
